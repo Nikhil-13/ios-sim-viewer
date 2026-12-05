@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.2
 
 - Works with Xcode 26 on macOS 26, not just Xcode 27 (checked with Xcode 26.6, iOS 26.5).
+- Fix "Couldn't list simulators: unable to find utility simctl" when `xcode-select` points at the Command Line Tools: the extension now uses `/Applications/Xcode.app`.
 
 ## 0.1.1
 

@@ -1,11 +1,11 @@
 // Simulator plumbing, with no idb CLI and no Python:
 // - simctl: the device list, boot, pasteboard;
 // - idb_companion's gRPC API on a private Unix socket (node:http2 plus a tiny protobuf codec): screen size, and
-//   touches, keys and buttons as one live HID stream. The companion speaks Xcode 27's new HID service (dtuhidd);
-//   the older Indigo messages no longer deliver keys or buttons there;
+//   touches, keys and buttons as one live HID stream. The companion speaks Xcode 27's new HID service (dtuhidd),
+//   where the older Indigo messages no longer deliver keys or buttons, and Xcode 26's;
 // - `sim-video stream` (ships with idb-companion): the screen as H.264 in fragmented MP4, one frame per fragment.
 // Docs: README.md
-const { spawn, execFile } = require('child_process');
+const { spawn, execFile, execFileSync } = require('child_process');
 const fs = require('fs');
 const http2 = require('http2');
 const net = require('net');
@@ -14,6 +14,11 @@ const path = require('path');
 
 // VS Code started from the Dock doesn't get the shell PATH; idb-companion lives in Homebrew.
 const env = { ...process.env, PATH: `${process.env.PATH}:/opt/homebrew/bin:/usr/local/bin` };
+// xcode-select left on the Command Line Tools (no simctl): use /Applications/Xcode.app if it's there.
+const XCODE = '/Applications/Xcode.app/Contents/Developer';
+try {
+  if (!env.DEVELOPER_DIR && /CommandLineTools/.test(execFileSync('xcode-select', ['-p'], { env })) && fs.existsSync(XCODE)) env.DEVELOPER_DIR = XCODE;
+} catch {}
 const run = (cmd, args, input) =>
   new Promise((resolve, reject) => {
     const p = execFile(cmd, args, { env }, (err, out, stderr) => (err ? reject(new Error((stderr || err.message).trim())) : resolve(out)));

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Works with Xcode 26 on macOS 26, not just Xcode 27 (checked with Xcode 26.6, iOS 26.5).
+
 ## 0.1.1
 
 - Fix touches landing too high on display-zoom devices (iPhone 12/13 mini, 6–8 Plus). These render at a larger UIKit point size than the companion reports, so touches drifted toward the bottom; the viewer now maps to the real UIKit size and they land where you click.

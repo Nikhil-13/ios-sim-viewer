@@ -1,13 +1,13 @@
 # iOS Simulator Viewer
 
-See and drive a booted iOS simulator right inside VS Code, beside your code. Full-resolution video at up to 60 fps (decoded in hardware), live touch, trackpad scrolling and a hardware keyboard: it feels like Device Hub (Xcode 27's replacement for Simulator.app), without leaving the editor.
+See and drive a booted iOS simulator right inside VS Code, beside your code. Full-resolution video at up to 60 fps (decoded in hardware), live touch, trackpad scrolling and a hardware keyboard: it feels like Simulator.app (or Device Hub on Xcode 27), without leaving the editor.
 
 ![iOS Simulator Viewer in VS Code](images/screenshot.png)
 
 ## Requirements
 
-- **macOS** with **Xcode** and at least one iOS simulator.
-- **idb-companion 1.7.8 or later** (the first with `sim-video` and Xcode 27 support):
+- **macOS 26 or later** with **Xcode 26 or 27** and at least one iOS simulator. If `xcode-select` points at the Command Line Tools, the extension uses `/Applications/Xcode.app`; for an Xcode installed elsewhere, run `sudo xcode-select -s /path/to/Xcode.app`.
+- **idb-companion 1.7.8 or later** (the first with `sim-video` and Xcode 27 support; it works with Xcode 26 too):
 
   ```sh
   brew install idb-companion   # or: brew upgrade idb-companion
@@ -30,7 +30,7 @@ Works in Remote (SSH, containers) windows too: the extension always runs on your
 The extension talks to two tools from idb-companion directly ([sim.js](sim.js)).
 
 - **Screen:** `sim-video stream --encoding h264 --transport fmp4` writes the simulator's framebuffer as H.264 in fragmented MP4, one fragment per screen update. The webview decodes it with WebCodecs `VideoDecoder` (hardware, about 1 ms a frame) and draws it on a canvas. An idle screen sends no frames at all.
-- **Input:** the extension starts its own `idb_companion` on a private Unix socket and keeps one gRPC `hid` stream open to it for touches, keys and buttons. The companion handles Xcode 27's simulator HID service.
+- **Input:** the extension starts its own `idb_companion` on a private Unix socket and keeps one gRPC `hid` stream open to it for touches, keys and buttons. The companion handles both Xcode 26's and Xcode 27's simulator HID services.
 - **Lifecycle:** one session per simulator shown. If VS Code quits unexpectedly, `sim-video` stops when its stdin closes and the companion exits 20 s after its HID stream drops.
 - **Timing** (Xcode 27.2, measured): the simulator updates its screen about 90 ms after a touch moves (the same in Device Hub), and about 15 ms after a key. Encoding adds about 17 ms and decoding about 1 ms.
 

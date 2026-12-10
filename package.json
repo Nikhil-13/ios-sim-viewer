@@ -2,7 +2,7 @@
   "name": "ios-sim-viewer",
   "displayName": "iOS Simulator Viewer",
   "description": "See and drive a booted iOS simulator right inside VS Code: hardware-decoded video up to 60 fps, live touch, trackpad scrolling and a hardware keyboard. macOS only.",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "publisher": "nikhil-13",
   "license": "MIT",
   "icon": "images/icon.png",
@@ -41,7 +41,9 @@
     "virtualWorkspaces": true
   },
   "main": "./extension.js",
-  "activationEvents": [],
+  "activationEvents": [
+    "onWebviewPanel:iosSim.panel"
+  ],
   "contributes": {
     "viewsContainers": {
       "activitybar": [
@@ -66,6 +68,12 @@
         "command": "iosSim.open",
         "title": "Show iOS Simulator",
         "category": "Simulator"
+      },
+      {
+        "command": "iosSim.openTab",
+        "title": "Open Simulator in New Tab",
+        "category": "Simulator",
+        "icon": "$(link-external)"
       },
       {
         "command": "iosSim.pick",
@@ -102,19 +110,36 @@
         "title": "Start Viewer",
         "category": "Simulator",
         "icon": "$(play)"
+      },
+      {
+        "command": "iosSim.sidebarPick",
+        "title": "Choose Simulator…",
+        "category": "Simulator",
+        "icon": "$(device-mobile)"
+      },
+      {
+        "command": "iosSim.sidebarReload",
+        "title": "Reconnect",
+        "category": "Simulator",
+        "icon": "$(refresh)"
       }
     ],
     "menus": {
       "view/title": [
         {
-          "command": "iosSim.pick",
+          "command": "iosSim.sidebarPick",
           "when": "view == iosSim.view",
           "group": "navigation@1"
         },
         {
-          "command": "iosSim.reload",
+          "command": "iosSim.sidebarReload",
           "when": "view == iosSim.view",
           "group": "navigation@2"
+        },
+        {
+          "command": "iosSim.openTab",
+          "when": "view == iosSim.view",
+          "group": "navigation@3"
         }
       ],
       "commandPalette": [
@@ -125,6 +150,26 @@
         {
           "command": "iosSim.start",
           "when": "!iosSim.on"
+        },
+        {
+          "command": "iosSim.sidebarPick",
+          "when": "false"
+        },
+        {
+          "command": "iosSim.sidebarReload",
+          "when": "false"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "iosSim.pick",
+          "when": "activeWebviewPanelId == 'iosSim.panel'",
+          "group": "navigation@1"
+        },
+        {
+          "command": "iosSim.reload",
+          "when": "activeWebviewPanelId == 'iosSim.panel'",
+          "group": "navigation@2"
         }
       ]
     }

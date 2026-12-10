@@ -18,7 +18,8 @@ See and drive a booted iOS simulator right inside VS Code, beside your code. Ful
 ## Using it
 
 - **Open:** the phone icon in the activity bar ("iOS Simulator"), or run **Simulator: Show iOS Simulator**. Drag the view to the secondary side bar to keep it beside your code. Hiding the view stops everything; showing it again reconnects.
-- **Title bar:** **Choose Simulator** (running ones first; choosing a shut-down one boots it) and **Reconnect**. The view's description shows which simulator it's on.
+- **Title bar:** **Choose Simulator** (running ones first; choosing a shut-down one boots it), **Reconnect** and **Open in New Tab**. The view's description shows which simulator it's on.
+- **Tabs:** **Simulator: Open Simulator in New Tab** shows a simulator in an editor tab, so several can run side by side. Each tab has its own stream and input; choosing a simulator that already has a tab brings that tab forward. A simulator in a tab leaves the side bar view, which says so, and comes back to it when the tab closes. A tab stays on its own simulator (if it shuts down, the tab says so) and comes back after a window reload. Command Palette commands act on the tab in front, else the side bar view.
 - **Under the screen:** Home, Lock and Stop. Stop ends the stream and input so nothing runs in the background; the simulator keeps running.
 - **Touch:** press, drag and release act as a finger, live. Trackpad or wheel scrolling becomes a finger drag that follows the scroll.
 - **Keyboard:** click the screen, then type. Keys go as physical keys, so Shift, held keys and arrows work as on a hardware keyboard. Cmd+V pastes the Mac's clipboard; Cmd+C and Cmd+X copy back to it; Cmd+A and Cmd+Z go to the simulator; other Cmd shortcuts stay with VS Code.
@@ -31,7 +32,7 @@ The extension talks to two tools from idb-companion directly ([sim.js](sim.js)).
 
 - **Screen:** `sim-video stream --encoding h264 --transport fmp4` writes the simulator's framebuffer as H.264 in fragmented MP4, one fragment per screen update. The webview decodes it with WebCodecs `VideoDecoder` (hardware, about 1 ms a frame) and draws it on a canvas. An idle screen sends no frames at all.
 - **Input:** the extension starts its own `idb_companion` on a private Unix socket and keeps one gRPC `hid` stream open to it for touches, keys and buttons. The companion handles both Xcode 26's and Xcode 27's simulator HID services.
-- **Lifecycle:** one session per simulator shown. If VS Code quits unexpectedly, `sim-video` stops when its stdin closes and the companion exits 20 s after its HID stream drops.
+- **Lifecycle:** one session per view or tab. If VS Code quits unexpectedly, `sim-video` stops when its stdin closes and the companion exits 20 s after its HID stream drops.
 - **Timing** (Xcode 27.2, measured): the simulator updates its screen about 90 ms after a touch moves (the same in Device Hub), and about 15 ms after a key. Encoding adds about 17 ms and decoding about 1 ms.
 
 ## Limits

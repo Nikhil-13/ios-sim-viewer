@@ -23,16 +23,17 @@ const ICONS = {
   phone: svg('<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>'),
   alert: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.5h.01"/>'),
   power: svg('<path d="M12 3v9"/><path d="M17.7 6.8a8 8 0 1 1-11.4 0"/>'),
+  warn: svg('<path d="M12 4 2.5 20h19L12 4Z"/><path d="M12 10v4"/><path d="M12 17h.01"/>', 14),
 };
 
 // The bar under the screen: [icon, label, message].
 for (const [icon, label, m] of [
-  ['<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9v11.5h13V9"/><path d="M10 20.5v-6h4v6"/>', 'Home', { type: 'button', name: 'HOME' }],
+  ['<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/>', 'Home', { type: 'button', name: 'HOME' }],
   ['<rect x="4.5" y="10.5" width="15" height="10.5" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>', 'Lock', { type: 'button', name: 'LOCK' }],
-  ['<rect x="6" y="6" width="12" height="12" rx="2"/>', 'Stop the viewer (the simulator keeps running)', { type: 'stop' }],
+  ['<rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/>', 'Stop the viewer (the simulator keeps running)', { type: 'stop' }],
 ]) {
   const b = document.createElement('button');
-  b.className = 'icon';
+  b.className = m.type === 'stop' ? 'icon stop' : 'icon';
   b.title = label;
   b.setAttribute('aria-label', label);
   b.innerHTML = svg(icon, 16);
@@ -72,17 +73,25 @@ function showCard(icon, title, text, ...actions) {
 }
 
 function setState(m) {
+  if (m.udid) vscode.setState({ udid: m.udid }); // VS Code hands it back to restore this tab after a reload
   live = m.state === 'live';
   if (!live) (drawn = false), releaseAll();
   if (m.state === 'connecting') showCard('spin', m.text || 'Connecting…');
   else if (m.state === 'live') drawn || showCard('spin', 'Waiting for the screen…');
   else if (m.state === 'stopped') showCard('power', 'Viewer is off', 'The stream and input are stopped. The simulator keeps running.', ['Start', 'start']);
+  else if (m.state === 'intab')
+    m.name
+      ? showCard('phone', `${m.name} is open in a tab`, 'Closing the tab brings it back here.', ['Show Tab', 'reveal'], ['Choose Simulator', 'pick'])
+      : showCard('phone', 'Every running simulator is open in a tab', 'Closing a tab brings its simulator back here.', ['Choose Simulator', 'pick']);
   else if (m.state === 'none') showCard('phone', 'No simulator running', 'Choose one to boot it.', ['Choose Simulator', 'pick']);
   else if (m.state === 'error') showCard('alert', "Can't show the simulator", m.text, ['Retry', 'retry'], ['Choose Simulator', 'pick']);
 }
 
 function toast(text) {
-  toastEl.textContent = String(text).slice(0, 240);
+  const span = document.createElement('span');
+  span.textContent = String(text).slice(0, 240);
+  toastEl.innerHTML = ICONS.warn;
+  toastEl.append(span);
   toastEl.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (toastEl.hidden = true), 4000);

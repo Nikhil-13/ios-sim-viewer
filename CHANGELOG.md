@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Open simulators in editor tabs, one per tab, to watch several at once: **Simulator: Open Simulator in New Tab**, or the new button in the view's title bar. Each tab has its own stream and input, and its own Choose Simulator and Reconnect buttons. Command Palette commands act on the tab in front, else the side bar view.
+- A simulator opened in a tab leaves the side bar view, and comes back to it when the tab closes.
+- Tabs come back after a window reload, each on its own simulator. A tab never switches to another simulator on its own: if its simulator shuts down, it says so.
+
 ## 0.1.2
 
 - Works with Xcode 26 on macOS 26, not just Xcode 27 (checked with Xcode 26.6, iOS 26.5).

@@ -2,19 +2,24 @@
 // opens the view on a fake webview and checks: it goes live with a decoder config and H.264 frames (the first a
 // keyframe), input goes through without errors (and a drag makes the screen send frames), Stop leaves nothing
 // running and Start comes back, a page reload restarts only the video, Reload and closing the view leave exactly
-// the processes they should.
+// the processes they should, and a simulator opened in a tab leaves the view and comes back when the tab closes.
 const Module = require('module');
 const assert = require('assert');
 const { execSync } = require('child_process');
 
 let provider;
+let serializer;
 const commands = {};
 const fake = {
   window: {
     registerWebviewViewProvider: (_id, p) => ((provider = p), { dispose() {} }),
     showQuickPick: async () => undefined,
     showErrorMessage: (m) => console.error('error message:', m),
+    createWebviewPanel: (_id, title) => Object.assign(panel, { title }),
+    registerWebviewPanelSerializer: (_id, s) => ((serializer = s), { dispose() {} }),
+    showInformationMessage: (m) => console.log('info:', m),
   },
+  ViewColumn: { Beside: -2 },
   commands: {
     registerCommand: (id, f) => ((commands[id] = f), { dispose() {} }),
     executeCommand: async () => {},
@@ -52,6 +57,24 @@ const view = {
   },
   onDidChangeVisibility: () => ({ dispose() {} }),
   onDidDispose: (f) => ((disposeView = f), { dispose() {} }),
+};
+
+// A tab: its own page, which only records its state.
+let disposePanel;
+let tabState = null;
+const tabListeners = [];
+const panel = {
+  title: '',
+  active: false, // the Command Palette keeps acting on the side bar
+  visible: true,
+  webview: {
+    ...view.webview,
+    postMessage: async (m) => m.type === 'state' && (tabState = m),
+    onDidReceiveMessage: (f) => (tabListeners.push(f), { dispose() {} }),
+  },
+  onDidChangeViewState: () => ({ dispose() {} }),
+  onDidDispose: (f) => ((disposePanel = f), { dispose() {} }),
+  reveal() {},
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -121,6 +144,53 @@ const drag = async () => {
   await until('Reload goes live', () => state.state === 'live');
   await until('one sim-video and one companion after Reload', () => videos() === v0 + 1 && companions() === c0 + 1, 5);
   assert.strictEqual(listeners.length, n, 'Reload adds no listeners');
+
+  // Opening the side bar's simulator in a tab moves it there; closing the tab brings it back.
+  const name = view.description.split(' · ')[0];
+  fake.window.showQuickPick = async (items) => items.find((i) => i.device && i.device.name === name);
+  await commands['iosSim.openTab']();
+  assert(/view\.js/.test(panel.webview.html) && panel.title === name, 'the tab loads the page, named for the simulator');
+  tabListeners.forEach((f) => f({ type: 'hello' }));
+  await until('the tab goes live', () => tabState && tabState.state === 'live');
+  await until('the side bar gives it up', () => state.state === 'intab' && state.name === name);
+  await until('one sim-video and one companion, the tab\'s', () => videos() === v0 + 1 && companions() === c0 + 1, 5);
+  disposePanel();
+  await until('closing the tab brings it back to the side bar', () => state.state === 'live' && view.description.startsWith(name));
+  await until('still one of each', () => videos() === v0 + 1 && companions() === c0 + 1, 5);
+
+  // A fresh tab page each time (the fake keeps one panel object).
+  const openTab = async (restore) => {
+    tabListeners.length = 0;
+    tabState = null;
+    await (restore ? serializer.deserializeWebviewPanel(panel, restore) : commands['iosSim.openTab']());
+    tabListeners.forEach((f) => f({ type: 'hello' }));
+  };
+  const backInSideBar = async (what) => {
+    disposePanel();
+    await until(what, () => state.state === 'live' && view.description.startsWith(name));
+  };
+
+  // A stopped side bar gives the simulator up too.
+  commands['iosSim.stop']();
+  await openTab();
+  await until('the tab goes live', () => tabState && tabState.state === 'live');
+  await until('a stopped side bar gives it up', () => state.state === 'intab');
+  const udid = tabState.udid;
+  assert(udid, 'the page gets the udid to save');
+  await backInSideBar('closing the tab restarts the side bar on it');
+
+  // After a reload VS Code restores the tab with the udid the page saved.
+  await openTab({ udid });
+  await until('a restored tab goes live on its simulator', () => tabState && tabState.state === 'live' && panel.title === name);
+  await until('the side bar gives it up to the restored tab', () => state.state === 'intab');
+  await backInSideBar('closing the restored tab brings it back');
+
+  // A tab whose simulator is gone says so, and doesn't switch to another one.
+  await openTab({ udid: 'gone' });
+  await until('a tab on a missing simulator shows an error', () => tabState && tabState.state === 'error' && /isn't available/.test(tabState.text));
+  assert.strictEqual(state.state, 'live', 'the side bar keeps its simulator');
+  await backInSideBar('closing it leaves the side bar live');
+  await until('one of each after all that', () => videos() === v0 + 1 && companions() === c0 + 1, 5);
 
   // Closing the view stops everything.
   disposeView();

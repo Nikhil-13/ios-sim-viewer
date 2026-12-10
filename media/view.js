@@ -72,11 +72,16 @@ function showCard(icon, title, text, ...actions) {
 }
 
 function setState(m) {
+  if (m.udid) vscode.setState({ udid: m.udid }); // VS Code hands it back to restore this tab after a reload
   live = m.state === 'live';
   if (!live) (drawn = false), releaseAll();
   if (m.state === 'connecting') showCard('spin', m.text || 'Connecting…');
   else if (m.state === 'live') drawn || showCard('spin', 'Waiting for the screen…');
   else if (m.state === 'stopped') showCard('power', 'Viewer is off', 'The stream and input are stopped. The simulator keeps running.', ['Start', 'start']);
+  else if (m.state === 'intab')
+    m.name
+      ? showCard('phone', `${m.name} is open in a tab`, 'Closing the tab brings it back here.', ['Show Tab', 'reveal'], ['Choose Simulator', 'pick'])
+      : showCard('phone', 'Every running simulator is open in a tab', 'Closing a tab brings its simulator back here.', ['Choose Simulator', 'pick']);
   else if (m.state === 'none') showCard('phone', 'No simulator running', 'Choose one to boot it.', ['Choose Simulator', 'pick']);
   else if (m.state === 'error') showCard('alert', "Can't show the simulator", m.text, ['Retry', 'retry'], ['Choose Simulator', 'pick']);
 }

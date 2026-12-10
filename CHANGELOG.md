@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - Quieter look: the Home / Lock / Stop toolbar stays dim until you point at it or tab to it, the screen drops its heavy shadow, and messages show above the toolbar with a warning icon.
 - Open simulators in editor tabs, one per tab, to watch several at once: **Simulator: Open Simulator in New Tab**, or the new button in the view's title bar. Each tab has its own stream and input, and its own Choose Simulator and Reconnect buttons. Command Palette commands act on the tab in front, else the side bar view.

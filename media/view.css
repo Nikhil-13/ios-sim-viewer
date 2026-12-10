@@ -18,38 +18,48 @@ body {
   justify-content: center;
   padding: 12px;
 }
+/* Recessive toolbar: dim at rest, lifts when the pointer or keyboard is on it (not while touching the screen). */
 #controls {
   display: flex;
-  gap: 2px;
-  margin-top: 10px;
-  padding: 3px;
-  border-radius: 8px;
-  background: var(--vscode-editorWidget-background, rgba(128, 128, 128, 0.12));
-  border: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.25));
+  gap: 4px;
+  margin-top: 11px;
+  padding: 5px 7px;
+  border-radius: 20px;
+  opacity: 0.5;
+  transition: opacity 0.15s, background-color 0.15s, box-shadow 0.15s;
 }
+#controls:hover, #controls:focus-within {
+  opacity: 1;
+  background: var(--vscode-editorWidget-background, rgba(128, 128, 128, 0.12));
+  box-shadow: 0 0 0 1px var(--vscode-widget-border, rgba(128, 128, 128, 0.2)), 0 4px 14px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.3));
+}
+body.vscode-high-contrast #controls { opacity: 1; } /* dimming would break contrast */
+@media (prefers-reduced-motion: reduce) { #controls { transition: none; } }
 button.icon {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   padding: 0;
   border: 0;
-  border-radius: 5px;
+  border-radius: 50%;
   color: var(--vscode-icon-foreground, currentColor);
   background: transparent;
 }
+button.icon svg { width: 18px; height: 18px; }
+button.icon.stop { color: var(--vscode-errorForeground, #e06c6c); }
 button.icon:hover { background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.2)); }
 button.icon:active { background: var(--vscode-toolbar-activeBackground, rgba(128, 128, 128, 0.3)); }
 #screen {
   flex: none;
   max-width: 100%;
-  max-height: calc(100% - 46px); /* leaves room for the control bar */
+  max-height: calc(100% - 55px); /* leaves room for the toolbar */
   outline: none;
   touch-action: none;
   user-select: none;
-  box-shadow: 0 0 0 1px var(--vscode-widget-border, rgba(128, 128, 128, 0.35)), 0 6px 24px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.35));
+  box-shadow: 0 0 0 1px var(--vscode-widget-border, rgba(128, 128, 128, 0.3));
 }
-#screen:focus-visible { box-shadow: 0 0 0 2px var(--vscode-focusBorder), 0 6px 24px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.35)); }
+#screen:focus-visible { box-shadow: 0 0 0 2px var(--vscode-focusBorder); }
 [hidden] { display: none !important; }
 
 #card {
@@ -98,11 +108,17 @@ button:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-off
   left: 12px;
   right: 12px;
   bottom: 12px;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
   padding: 8px 10px;
-  border-radius: 4px;
+  border-radius: 6px;
   font-size: 0.9em;
   color: var(--vscode-notifications-foreground);
   background: var(--vscode-notifications-background);
   border: 1px solid var(--vscode-notifications-border, transparent);
   box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.3));
 }
+#controls:not([hidden]) ~ #toast { bottom: 60px; } /* above the toolbar */
+#toast { pointer-events: none; } /* it may sit over the screen's bottom edge: touches and home swipes go through */
+#toast svg { flex: none; margin-top: 1px; color: var(--vscode-editorWarning-foreground, #e0a75e); }
